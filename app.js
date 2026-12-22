@@ -1,4 +1,5 @@
 var express = require('express');
+
 var fibonacci = function (n) {
     if (typeof n !== 'number' || isNaN(n)) {
         throw new Error('n should be a Number');
@@ -19,6 +20,7 @@ var fibonacci = function (n) {
 };
 
 var app = express();
+
 app.get('/fib', function (req, res) {
     var n = Number(req.query.n);
     try {
@@ -29,8 +31,10 @@ app.get('/fib', function (req, res) {
             .send(e.message);
     }
 });
-module.exports = app;
-app.listen(3000, function () {
-    console.log('app is listening at port 3000');
-});
 
+module.exports = app;
+
+var port = process.env.PORT || 3000;
+app.listen(port, '0.0.0.0', function () {
+    console.log('app is listening at port ' + port);
+});

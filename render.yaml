@@ -1,0 +1,8 @@
+# Render 蓝图（可选）：把「应用部署」也写进代码，可一键复现
+services:
+  - type: web
+    name: nodejs-sample
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /fib?n=1
