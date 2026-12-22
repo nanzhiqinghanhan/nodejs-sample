@@ -24,7 +24,7 @@ var app = express();
 app.get('/fib', function (req, res) {
     var n = Number(req.query.n);
     try {
-        res.send(String(fibonacci(n)));
+        res.send('Fibonacci result: ' + fibonacci(n));
     } catch (e) {
         res
             .status(500)
