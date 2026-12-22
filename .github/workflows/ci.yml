@@ -1,26 +1,53 @@
-name: Build and Push to TCR
+# 替代 DaoCloud「流程定义 + 手动触发 + 镜像仓库」：
+# 每次 git push 到 main/master，或手动点击 Run workflow，自动构建 Docker 镜像并推送到 GHCR
+name: 构建并推送 Docker 镜像
 
 on:
   push:
-    branches: [ master ]   # 你用 master 分支，这里保持一致
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: 1. 拉取代码
         uses: actions/checkout@v4
 
-      - name: Login to Tencent TCR
+      - name: 2. 统一镜像名为小写（GHCR 要求小写）
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      - name: 3. 设置 Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 4. 登录 GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          registry: ccr.ccs.tencentyun.com
-          username: ${{ secrets.TCR_USERNAME }}
-          password: ${{ secrets.TCR_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build & Push Docker Image
-        uses: docker/build-push-action@v5
+      - name: 5. 生成镜像标签（latest + 提交号）
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+
+      - name: 6. 构建并推送镜像
+        uses: docker/build-push-action@v6
         with:
           context: .
+          file: ./Dockerfile
           push: true
-          tags: ccr.ccs.tencentyun.com/你的命名空间/你的仓库名:latest
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
