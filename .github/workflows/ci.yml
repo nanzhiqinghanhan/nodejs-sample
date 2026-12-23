@@ -51,3 +51,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # ACR 个人版不支持 OCI empty manifest（provenance/attestation），需关闭
+          provenance: false
+          sbom: false
